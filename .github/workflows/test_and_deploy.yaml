@@ -37,6 +37,10 @@ jobs:
           cat <(echo -e "${{ secrets.OSSRH_GPG_SECRET_KEY }}") | gpg --batch --import
           gpg --list-secret-keys --keyid-format LONG
         if: startsWith(github.ref, 'refs/tags/jbool_expressions')
+      - name: Renew gpg key
+        run: |
+          .build/renew-signing-key
+        if: startsWith(github.ref, 'refs/tags/jbool_expressions')
       - name: Deploy
         run: |
           ./deploy

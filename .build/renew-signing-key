@@ -1,0 +1,31 @@
+#!/bin/bash
+set -eo pipefail
+
+# Extends the signing key by two years from today, and publishes the updated public key so that Maven Central
+# accepts the signatures.  Needs the secret key to be imported already.
+
+KEYSERVER="${KEYSERVER:-https://keyserver.ubuntu.com}"
+
+for name in GPG_KEY_NAME OSSRH_GPG_SECRET_KEY_PASSWORD; do
+  if [ -z "${!name}" ]; then
+    echo "missing environment value: $name" >&2
+    exit 1
+  fi
+done
+
+fingerprint=$(gpg --batch --with-colons --list-secret-keys "$GPG_KEY_NAME" | awk -F: '$1 == "fpr" && !f { f = $10 } END { print f }')
+if [ -z "$fingerprint" ]; then
+  echo "signing key not found" >&2
+  exit 1
+fi
+
+gpg --batch --pinentry-mode loopback --passphrase-fd 0 --quick-set-expire "$fingerprint" 2y <<< "$OSSRH_GPG_SECRET_KEY_PASSWORD"
+
+# make sure that it can sign before publishing it
+echo test | gpg --batch --pinentry-mode loopback --passphrase-file <(echo "$OSSRH_GPG_SECRET_KEY_PASSWORD") \
+  --local-user "$fingerprint" --armor --detach-sign > /dev/null
+
+gpg --batch --armor --export "$fingerprint" |
+  curl --fail --silent --show-error --retry 3 --max-time 30 --output /dev/null --data-urlencode keytext@- "$KEYSERVER/pks/add"
+
+echo "renewed and published $fingerprint"
