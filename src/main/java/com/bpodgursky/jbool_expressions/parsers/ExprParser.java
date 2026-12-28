@@ -47,7 +47,7 @@ public class ExprParser {
     return parse((ParserRuleContext) parser.parse().getChild(0), mapper);
   }
 
-  public static <T> Expression<T> parse(ParserRuleContext tree, TokenMapper<T> mapper) {
+  private static <T> Expression<T> parse(ParserRuleContext tree, TokenMapper<T> mapper) {
     if (tree instanceof AndExpressionContext) {
       return And.of(getBinaryExpressions(tree, mapper));
     }
