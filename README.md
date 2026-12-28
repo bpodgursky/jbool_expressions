@@ -223,7 +223,7 @@ Snapshot builds of jbool_expressions are also published to sonatype:
 Building
 ====
 
-jbool_expressions is built with Maven.  To build from source,
+jbool_expressions is built with Maven, and needs JDK 11 or later to build (the library itself runs on Java 8+).  To build from source,
 
 ```bash
 > mvn package
