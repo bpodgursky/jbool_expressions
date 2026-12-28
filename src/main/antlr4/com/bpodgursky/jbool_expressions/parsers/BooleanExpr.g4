@@ -34,7 +34,8 @@ TRUE : 'true';
 FALSE : 'false';
 LPAREN : '(';
 RPAREN : ')';
-IDENTIFIER : ('A'..'Z' | 'a'..'z' | '_' | '0'..'9')+;
+// letters and digits from any language, plus the accents and vowel signs that combine with them
+IDENTIFIER : ([\p{L}\p{Nd}_] [\p{M}]*)+;
 QUOTED_IDENTIFIER : '\''~('\r' | '\n' | '\'')+'\'';
 DOUBLE_QUOTED_IDENTIFIER : '"'~('\r' | '\n' | '"')+'"';
 WS : [ \r\t\u000C\n]+ -> skip;

@@ -120,4 +120,34 @@ public class TestExprParser extends JBoolTestCase {
     assertLexEquals(And.of(Not.of(Variable.of("A")), Variable.of("B")), ExprParser.parse("!A & B"));
     assertLexEquals(Not.of(Not.of(Variable.of("A"))), ExprParser.parse("!!A"));
   }
+
+  @Test
+  public void testUnicodeNames() {
+    String[] names = {
+        "\u0438\u043c\u0435",              // Cyrillic
+        "\u03b1\u03b2\u03b3_1",            // Greek
+        "\u540d\u524d",                    // Japanese
+        "\u0627\u0633\u0645",              // Arabic
+        "\u0928\u093e\u092e",              // Hindi, with a combining vowel sign
+        "caf\u00e9", "cafe\u0301",         // composed and decomposed accents
+        "\ud840\udc00"                     // outside the basic multilingual plane
+    };
+    for (String name : names) {
+      assertLexEquals(Variable.of(name), ExprParser.parse(name));
+      assertLexEquals(And.of(Variable.of(name), Not.of(Variable.of("B"))), ExprParser.parse(name + "&!B"));
+    }
+  }
+
+  @Test
+  public void testUnicodeSymbolsAreNotNames() {
+    String[] invalid = {
+        "A \u2227 B", "A \u2228 B", "\u00acA",   // logical and, or, not
+        "A\uff06B", "A\uff5cB",                  // full width & and |
+        "\u201cA\u201d", "A\u2014B", "\u20ac",   // curly quotes, dash, euro sign
+        "\ud83d\ude00", "\u0301"                // emoji, accent without a letter
+    };
+    for (String expression : invalid) {
+      assertThrows(IllegalArgumentException.class, () -> ExprParser.parse(expression), expression);
+    }
+  }
 }
