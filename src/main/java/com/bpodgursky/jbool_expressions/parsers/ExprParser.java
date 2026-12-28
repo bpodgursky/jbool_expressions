@@ -1,8 +1,11 @@
 package com.bpodgursky.jbool_expressions.parsers;
 
 import com.bpodgursky.jbool_expressions.*;
+import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.ParserRuleContext;
+import org.antlr.v4.runtime.RecognitionException;
+import org.antlr.v4.runtime.Recognizer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,13 +15,34 @@ import static java.lang.String.format;
 
 public class ExprParser {
 
+  //  by default ANTLR prints syntax errors to stderr and tries to carry on; fail instead
+  private static final BaseErrorListener THROWING_LISTENER = new BaseErrorListener() {
+    @Override
+    public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line, int charPositionInLine,
+                            String msg, RecognitionException e) {
+      throw new IllegalArgumentException(
+          format("Invalid expression at line %d, position %d: %s", line, charPositionInLine, msg), e);
+    }
+  };
+
+  /**
+   * @throws IllegalArgumentException if the expression is not syntactically valid
+   */
   public static Expression<String> parse(String expression) {
     return parse(expression, new IdentityMap());
   }
 
+  /**
+   * @throws IllegalArgumentException if the expression is not syntactically valid
+   */
   public static <T> Expression<T> parse(String expression, TokenMapper<T> mapper) {
     BooleanExprLexer lexer = new BooleanExprLexer(CharStreams.fromString(expression));
+    lexer.removeErrorListeners();
+    lexer.addErrorListener(THROWING_LISTENER);
+
     BooleanExprParser parser = new BooleanExprParser(new org.antlr.v4.runtime.CommonTokenStream(lexer));
+    parser.removeErrorListeners();
+    parser.addErrorListener(THROWING_LISTENER);
 
     return parse((ParserRuleContext) parser.parse().getChild(0), mapper);
   }

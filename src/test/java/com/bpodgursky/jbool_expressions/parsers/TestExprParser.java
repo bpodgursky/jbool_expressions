@@ -94,4 +94,30 @@ public class TestExprParser extends JBoolTestCase {
         .toLexicographicString()
     );
   }
+
+  @Test
+  public void testInvalidExpressions() {
+    String[] invalid = {
+        "", " ", "(", ")", "()", "&", "!", "A &", "& A", "A & | B", "A B", "A !B",
+        "(A & B", "(A & B)(", "(A & B))", "(A & B) C", "A && B", "A # B", "A & 'B", "A & \"B"
+    };
+    for (String expression : invalid) {
+      assertThrows(IllegalArgumentException.class, () -> ExprParser.parse(expression), expression);
+    }
+  }
+
+  @Test
+  public void testInvalidExpressionMessage() {
+    IllegalArgumentException e =
+        assertThrows(IllegalArgumentException.class, () -> ExprParser.parse("(A & B)("));
+    assertTrue(e.getMessage().startsWith("Invalid expression at line 1, position 7: "), e.getMessage());
+  }
+
+  @Test
+  public void testPrecedence() {
+    assertLexEquals(Or.of(Variable.of("A"), And.of(Variable.of("B"), Variable.of("C"))), ExprParser.parse("A | B & C"));
+    assertLexEquals(Or.of(And.of(Variable.of("A"), Variable.of("B")), Variable.of("C")), ExprParser.parse("A & B | C"));
+    assertLexEquals(And.of(Not.of(Variable.of("A")), Variable.of("B")), ExprParser.parse("!A & B"));
+    assertLexEquals(Not.of(Not.of(Variable.of("A"))), ExprParser.parse("!!A"));
+  }
 }
