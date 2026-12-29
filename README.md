@@ -193,7 +193,7 @@ jbool_expressions is available via maven central (check out Maven central for th
 <dependency>
     <groupId>com.bpodgursky</groupId>
     <artifactId>jbool_expressions</artifactId>
-    <version>1.24</version>
+    <version>2.1</version>
 </dependency>
 ```
 
